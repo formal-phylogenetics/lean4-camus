@@ -80,8 +80,8 @@ Mathlib, and its definitions are those of [`Camus/Defs.lean`](Camus/Defs.lean), 
 | Warnow, Tabatabaee, Evans 2025, Observation 2 | [`External.WarnowTabatabaeeEvans.observation2`](Camus/External/WarnowTabatabaeeEvans/Observation2.lean#L189) | `ab\|cd ∈ Q(N_r)` iff deleting a cut edge, or two edges of a cycle one of which enters its bottom node, separates `a, b` from `c, d`; stated without proof by its source |
 | Warnow, Tabatabaee, Evans 2025, Theorem 6 | [`External.WarnowTabatabaeeEvans.support_tendsto`](Camus/External/WarnowTabatabaeeEvans/Sampling.lean#L102) | under their site model, with `p(e, s, s) > 0` on the tree edges, the quartets of the SNPs converge to `Q(N_r)`; [`theorem6_step_needs_stay`](Camus/Pipelines/Theorem6Gap.lean#L188): the hypothesis cannot be dropped |
 | Allman, Degnan, Rhodes 2011, Section 4.1 | [`External.AllmanDegnanRhodes2011.four_unrootedDist_of_mem`](Camus/External/AllmanDegnanRhodes2011/FourTaxa.lean#L38), [`External.AllmanDegnanRhodes2011.four_unrootedDist_of_ne_of_isBinary`](Camus/External/AllmanDegnanRhodes2011/FourTaxa.lean#L46) | the quartet gene trees of a binary species tree on four taxa, from lean4-allman2011 |
-| Baños 2019 | `Phylogenetics.nmsc_quartetCF`, [`External.NMSC.quartetCF_eq_of_components`](Camus/External/NMSC/Cycle.lean#L459) | the quartet concordance factors of the components of a cycle under the network coalescent, from lean4-phylogenetics |
-| Ané, Fogg, Allman, Baños, Rhodes 2024 | [`External.NMSC.net32_anomaly`](Camus/External/NMSC/ThreeCycle.lean#L585) | a 3-cycle above two taxa can make the displayed quartet the least probable |
+| Baños 2019 | `Phylogenetics.nmsc_quartetCF`, `Phylogenetics.quartetCF_eq_of_components` | the quartet concordance factors of the components of a cycle under the network coalescent, from lean4-phylogenetics |
+| Ané, Fogg, Allman, Baños, Rhodes 2024 | [`External.NMSC.net32_anomaly`](Camus/External/NMSC/ThreeCycle.lean#L548) | a 3-cycle above two taxa can make the displayed quartet the least probable |
 
 ## What the audit found
 

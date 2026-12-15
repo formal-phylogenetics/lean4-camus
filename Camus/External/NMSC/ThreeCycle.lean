@@ -50,49 +50,10 @@ universe u
 
 /-! ### Small facts about forests of the four lineages -/
 
-private theorem tc_vecMul_single_apply (F : Finset (Finset (Fin 4)))
-    (Φ : Matrix (Finset (Finset (Fin 4))) (Finset (Finset (Fin 4))) ℝ)
-    (G : Finset (Finset (Fin 4))) :
-    (Pi.single F 1 ᵥ* Φ) G = Φ F G := by
-  rw [single_one_vecMul]
-  rfl
-
 private theorem tc_row (Φ : Matrix (Finset (Finset (Fin 4))) (Finset (Finset (Fin 4))) ℝ)
     (F : Finset (Finset (Fin 4))) : Φ F = Pi.single F 1 ᵥ* Φ := by
   funext G
-  rw [tc_vecMul_single_apply]
-
-/-- The expected score of a random forest. -/
-private def tc_ES (μ : Finset (Finset (Fin 4)) → ℝ) : ℝ := ∑ G, μ G * quartetScore G
-
-private theorem tc_ES_add (μ ν : Finset (Finset (Fin 4)) → ℝ) :
-    tc_ES (μ + ν) = tc_ES μ + tc_ES ν := by
-  simp only [tc_ES, Pi.add_apply, add_mul, sum_add_distrib]
-
-private theorem tc_ES_smul (c : ℝ) (μ : Finset (Finset (Fin 4)) → ℝ) :
-    tc_ES (c • μ) = c * tc_ES μ := by
-  simp only [tc_ES, Pi.smul_apply, smul_eq_mul, mul_assoc, mul_sum]
-
-private theorem tc_ES_single (F : Finset (Finset (Fin 4))) :
-    tc_ES (Pi.single F 1) = quartetScore F := by
-  simp [tc_ES, Pi.single_apply]
-
-/-- After a nice kernel, the expected score of a good forest of at least three lineages is its
-score. -/
-private theorem tc_ES_nice {S : Finset (Fin 4)}
-    {Φ : Matrix (Finset (Finset (Fin 4))) (Finset (Finset (Fin 4))) ℝ} (hΦ : NiceKernel S Φ)
-    {F : Finset (Finset (Fin 4))} (hF : IsGoodForest F) (hFS : Disjoint (Phylogenetics.lineages F) S)
-    (h3 : 3 ≤ #(Phylogenetics.lineages F)) : tc_ES (Pi.single F 1 ᵥ* Φ) = quartetScore F := by
-  simp only [tc_ES, tc_vecMul_single_apply]
-  exact hΦ.score hF hFS h3
-
-private theorem tc_forestUnion_add_right (μ ν ν' : Finset (Finset (Fin 4)) → ℝ) :
-    forestUnion μ (ν + ν') = forestUnion μ ν + forestUnion μ ν' := by
-  rw [forestUnion_comm, forestUnion_add_left, forestUnion_comm ν, forestUnion_comm ν']
-
-private theorem tc_forestUnion_smul_right (c : ℝ) (μ ν : Finset (Finset (Fin 4)) → ℝ) :
-    forestUnion μ (c • ν) = c • forestUnion μ ν := by
-  rw [forestUnion_comm, forestUnion_smul_left, forestUnion_comm]
+  rw [single_one_vecMul_apply]
 
 /-- A forest with at most one cluster does not change. -/
 private theorem tc_kT_le_one {F : Finset (Finset (Fin 4))} (hF : Phylogenetics.IsForest F)
@@ -260,45 +221,48 @@ include hs hij hik hjk
 
 /-- The lineages `i, j` both take the side `S₂`. -/
 private theorem tc_ES_both₂ :
-    tc_ES (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s ∅)
+    expectedScore (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s ∅)
       ((Side.hyb h₂ : Side X).forestDist s {{i}, {j}})) =
       Real.exp (-h₂) / 3 + (1 - Real.exp (-h₂)) * tc_ps ({i} ∪ {j}) := by
   rw [tc_side₁ hs k h₁ L, tc_side₂ s h₂, tc_kT_empty, forestUnion_single_single, empty_union,
-    tc_kT_single, tc_kT_two hij, tc_forestUnion_add_right, tc_forestUnion_smul_right,
-    tc_forestUnion_smul_right, forestUnion_single_single, forestUnion_single_single, tc_ES_add,
-    tc_ES_smul, tc_ES_smul, tc_ES_single, tc_ES_single, union_comm, tc_score_three hij hik hjk,
+    tc_kT_single, tc_kT_two hij, forestUnion_add_right, forestUnion_smul_right,
+    forestUnion_smul_right, forestUnion_single_single, forestUnion_single_single, expectedScore_add,
+    expectedScore_smul, expectedScore_smul, expectedScore_single, expectedScore_single, union_comm,
+    tc_score_three hij hik hjk,
     union_comm, tc_score_merged hij hik hjk]
   ring
 
 /-- The lineage `j` takes the side `S₁` and meets `k`; the lineage `i` takes the side `S₂`. -/
 private theorem tc_ES_split_j :
-    tc_ES (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s {{j}})
+    expectedScore (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s {{j}})
       ((Side.hyb h₂ : Side X).forestDist s {{i}})) =
       Real.exp (-L) / 3 + (1 - Real.exp (-L)) * tc_ps ({j} ∪ {k}) := by
   rw [tc_side₁ hs k h₁ L, tc_side₂ s h₂, tc_kT_single, forestUnion_single_single,
     show ({{j}} ∪ {{k}} : Finset (Finset (Fin 4))) = {{j}, {k}} from rfl, tc_kT_two hjk,
     tc_kT_single, forestUnion_add_left, forestUnion_smul_left, forestUnion_smul_left,
-    forestUnion_single_single, forestUnion_single_single, tc_ES_add, tc_ES_smul, tc_ES_smul,
-    tc_ES_single, tc_ES_single, tc_score_three hjk hij.symm hik.symm,
+    forestUnion_single_single, forestUnion_single_single, expectedScore_add, expectedScore_smul,
+    expectedScore_smul,
+    expectedScore_single, expectedScore_single, tc_score_three hjk hij.symm hik.symm,
     tc_score_merged hjk hij.symm hik.symm]
   ring
 
 /-- The lineage `i` takes the side `S₁` and meets `k`; the lineage `j` takes the side `S₂`. -/
 private theorem tc_ES_split_i :
-    tc_ES (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s {{i}})
+    expectedScore (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s {{i}})
       ((Side.hyb h₂ : Side X).forestDist s {{j}})) =
       Real.exp (-L) / 3 + (1 - Real.exp (-L)) * tc_ps ({i} ∪ {k}) := by
   rw [tc_side₁ hs k h₁ L, tc_side₂ s h₂, tc_kT_single, forestUnion_single_single,
     show ({{i}} ∪ {{k}} : Finset (Finset (Fin 4))) = {{i}, {k}} from rfl, tc_kT_two hik,
     tc_kT_single, forestUnion_add_left, forestUnion_smul_left, forestUnion_smul_left,
-    forestUnion_single_single, forestUnion_single_single, tc_ES_add, tc_ES_smul, tc_ES_smul,
-    tc_ES_single, tc_ES_single, tc_score_three hik hij hjk.symm,
+    forestUnion_single_single, forestUnion_single_single, expectedScore_add, expectedScore_smul,
+    expectedScore_smul,
+    expectedScore_single, expectedScore_single, tc_score_three hik hij hjk.symm,
     tc_score_merged hik hij hjk.symm]
   ring
 
 /-- The lineages `i, j` both take the side `S₁` and meet `k`. -/
 private theorem tc_ES_both₁ :
-    tc_ES (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s {{i}, {j}})
+    expectedScore (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s {{i}, {j}})
       ((Side.hyb h₂ : Side X).forestDist s ∅)) =
       Real.exp (-h₁) / 3 + (1 - Real.exp (-h₁)) * tc_ps ({i} ∪ {j}) := by
   obtain ⟨g1, -, g2, -⟩ := tc_three_good hij hik hjk
@@ -306,30 +270,33 @@ private theorem tc_ES_both₁ :
   have hnice := niceKernel_kingmanTransition L
   rw [tc_side₁ hs k h₁ L, tc_side₂ s h₂, tc_kT_empty, forestUnion_single_empty, tc_kT_two hij,
     forestUnion_add_left, forestUnion_smul_left, forestUnion_smul_left, forestUnion_single_single,
-    forestUnion_single_single, add_vecMul, smul_vecMul, smul_vecMul, tc_ES_add, tc_ES_smul,
-    tc_ES_smul, tc_ES_nice hnice g1 (disjoint_empty_right _) l1.ge,
-    tc_ES_nice hnice g2 (disjoint_empty_right _) l2.ge, tc_score_three hij hik hjk,
+    forestUnion_single_single, add_vecMul, smul_vecMul, smul_vecMul, expectedScore_add,
+    expectedScore_smul,
+    expectedScore_smul,
+    hnice.expectedScore_single_vecMul g1 (disjoint_empty_right _) l1.ge,
+    hnice.expectedScore_single_vecMul g2 (disjoint_empty_right _) l2.ge,
+    tc_score_three hij hik hjk,
     tc_score_merged hij hik hjk]
   ring
 
 /-- The lineages `i, j` have coalesced below the hybrid node and take the side `S₂`. -/
 private theorem tc_ES_merged₂ :
-    tc_ES (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s ∅)
+    expectedScore (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s ∅)
       ((Side.hyb h₂ : Side X).forestDist s (insert ({i} ∪ {j}) {{i}, {j}}))) =
       tc_ps ({i} ∪ {j}) := by
   rw [tc_side₁ hs k h₁ L, tc_side₂ s h₂, tc_kT_empty, forestUnion_single_single, empty_union,
-    tc_kT_single, tc_kT_merged hij, forestUnion_single_single, tc_ES_single, union_comm,
+    tc_kT_single, tc_kT_merged hij, forestUnion_single_single, expectedScore_single, union_comm,
     tc_score_merged hij hik hjk]
 
 /-- The lineages `i, j` have coalesced below the hybrid node and take the side `S₁`. -/
 private theorem tc_ES_merged₁ :
-    tc_ES (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s
+    expectedScore (forestUnion ((Side.node L 1 (.leaf (s k)) (.hyb h₁)).forestDist s
       (insert ({i} ∪ {j}) {{i}, {j}})) ((Side.hyb h₂ : Side X).forestDist s ∅)) =
       tc_ps ({i} ∪ {j}) := by
   obtain ⟨-, -, g2, l2⟩ := tc_three_good hij hik hjk
   rw [tc_side₁ hs k h₁ L, tc_side₂ s h₂, tc_kT_empty, forestUnion_single_empty, tc_kT_merged hij,
     forestUnion_single_single,
-    tc_ES_nice (niceKernel_kingmanTransition L) g2 (disjoint_empty_right _) l2.ge,
+    (niceKernel_kingmanTransition L).expectedScore_single_vecMul g2 (disjoint_empty_right _) l2.ge,
     tc_score_merged hij hik hjk]
 
 end Placements
@@ -340,10 +307,11 @@ end Placements
 weighted by their probabilities. -/
 private theorem tc_ES_cycle (γ : ℝ) (μ : Finset (Finset (Fin 4)) → ℝ)
     (U : Finset (Finset (Fin 4)) → Finset (Finset (Fin 4)) → Finset (Finset (Fin 4)) → ℝ) :
-    tc_ES (fun G => ∑ F, μ F * ∑ A ∈ (roots F).powerset,
+    expectedScore (fun G => ∑ F, μ F * ∑ A ∈ (roots F).powerset,
         γ ^ #A * (1 - γ) ^ #(roots F \ A) * U F A G) =
-      ∑ F, μ F * ∑ A ∈ (roots F).powerset, γ ^ #A * (1 - γ) ^ #(roots F \ A) * tc_ES (U F A) := by
-  unfold tc_ES
+      ∑ F, μ F * ∑ A ∈ (roots F).powerset,
+        γ ^ #A * (1 - γ) ^ #(roots F \ A) * expectedScore (U F A) := by
+  unfold expectedScore
   simp only [sum_mul, mul_sum, mul_assoc]
   rw [sum_comm]
   refine sum_congr rfl fun F _ => ?_
@@ -413,7 +381,7 @@ private theorem tc_sum_merged (γ : ℝ) {i j : Fin 4} (hij : i ≠ j)
 node and `k` on the side `S₁`. -/
 private theorem tc_cycle_ES {s : Fin 4 → X} (hs : Function.Injective s) {i j k : Fin 4}
     (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (γ ℓ h₁ h₂ L : ℝ) :
-    tc_ES ((cycle32 γ ℓ h₁ h₂ L (s i) (s j) (s k)).forestDist s) =
+    expectedScore ((cycle32 γ ℓ h₁ h₂ L (s i) (s j) (s k)).forestDist s) =
       Real.exp (-ℓ) * ((1 - γ) ^ 2 *
           (Real.exp (-h₂) / 3 + (1 - Real.exp (-h₂)) * tc_ps ({i} ∪ {j})) +
         γ * (1 - γ) * (Real.exp (-L) / 3 + (1 - Real.exp (-L)) * tc_ps ({i} ∪ {k})) +
@@ -428,9 +396,9 @@ private theorem tc_cycle_ES {s : Fin 4 → X} (hs : Function.Injective s) {i j k
         γ ^ #A * (1 - γ) ^ #(roots F \ A) *
           (fun F A => forestUnion (S₁.forestDist s (forestBelow F A))
             (S₂.forestDist s (forestBelow F (roots F \ A)))) F A G := rfl
-  have hV₁ := tc_sum_apart γ hij fun E E' => tc_ES (forestUnion (S₁.forestDist s E)
+  have hV₁ := tc_sum_apart γ hij fun E E' => expectedScore (forestUnion (S₁.forestDist s E)
     (S₂.forestDist s E'))
-  have hV₂ := tc_sum_merged γ hij fun E E' => tc_ES (forestUnion (S₁.forestDist s E)
+  have hV₂ := tc_sum_merged γ hij fun E E' => expectedScore (forestUnion (S₁.forestDist s E)
     (S₂.forestDist s E'))
   rw [hdef, tc_ES_cycle, tc_below hs hij, tc_sum_mix, hV₁, hV₂,
     tc_ES_both₂ hs hij hik hjk h₁ h₂ L, tc_ES_split_i hs hij hik hjk h₁ h₂ L,
@@ -496,12 +464,6 @@ private theorem tc_cf {x y z w : X} (hxy : x ≠ y) (hxz : x ≠ z) (hxw : x ≠
   rw [quartetCF_eq_sum_top _ hN (net32Cycle γ ℓ h₁ h₂ L x y z w) s hsN h3, htop]
   exact tc_cycle_ES hs hij hik hjk γ ℓ h₁ h₂ L
 
-omit [DecidableEq X] in
-private theorem tc_inj4 {x y z w : X} (hxy : x ≠ y) (hxz : x ≠ z) (hxw : x ≠ w) (hyz : y ≠ z)
-    (hyw : y ≠ w) (hzw : z ≠ w) : Function.Injective ![x, y, z, w] := by
-  intro a b h
-  fin_cases a <;> fin_cases b <;> simp_all [eq_comm]
-
 /-- **The quartet CFs of `N₃₂`.** Under the NMSC on `N₃₂`, with `u = e^{-ℓ}`, `v₁ = e^{-h₁}`,
 `v₂ = e^{-h₂}` and `λ = e^{-L}`:
 * `CF(xy|zw) = 1 - u + u (γ² (1 - 2v₁/3) + (1 - γ)² (1 - 2v₂/3) + 2γ(1 - γ) λ/3)`;
@@ -528,7 +490,8 @@ theorem net32_quartetCF {x y z w : X} (hxy : x ≠ y) (hxz : x ≠ z) (hxw : x �
   have p21 : tc_ps ({2} ∪ {1}) = 0 := by rw [tc_ps, ite_eq_right (by decide)]
   have p23 : tc_ps ({2} ∪ {3}) = 1 := by rw [tc_ps, ite_eq_left (by decide)]
   refine ⟨?_, ?_, ?_⟩
-  · have h := tc_cf hxy hxz hxw hyz hyw hzw γ ℓ h₁ h₂ L (tc_inj4 hxy hxz hxw hyz hyw hzw)
+  · have h := tc_cf hxy hxz hxw hyz hyw hzw γ ℓ h₁ h₂ L
+      (Matrix.injective_vecFour hxy hxz hxw hyz hyw hzw)
       (i := 0) (j := 1) (k := 2) (m := 3) (by decide) (by decide) (by decide) rfl rfl rfl rfl
       (by decide)
     rw [p01, p02, p12] at h
@@ -536,7 +499,7 @@ theorem net32_quartetCF {x y z w : X} (hxy : x ≠ y) (hxz : x ≠ z) (hxw : x �
     rw [h]
     ring
   · have h := tc_cf hxy hxz hxw hyz hyw hzw γ ℓ h₁ h₂ L
-      (tc_inj4 hxz hxy hxw (Ne.symm hyz) hzw hyw)
+      (Matrix.injective_vecFour hxz hxy hxw (Ne.symm hyz) hzw hyw)
       (i := 0) (j := 2) (k := 1) (m := 3) (by decide) (by decide) (by decide) rfl rfl rfl rfl
       (by decide)
     rw [p02, p01, p21] at h
@@ -544,7 +507,7 @@ theorem net32_quartetCF {x y z w : X} (hxy : x ≠ y) (hxz : x ≠ z) (hxw : x �
     rw [h]
     ring
   · have h := tc_cf hxy hxz hxw hyz hyw hzw γ ℓ h₁ h₂ L
-      (tc_inj4 hxw hxy hxz (Ne.symm hyw) (Ne.symm hzw) hyz)
+      (Matrix.injective_vecFour hxw hxy hxz (Ne.symm hyw) (Ne.symm hzw) hyz)
       (i := 0) (j := 2) (k := 3) (m := 1) (by decide) (by decide) (by decide) rfl rfl rfl rfl
       (by decide)
     rw [p02, p03, p23] at h

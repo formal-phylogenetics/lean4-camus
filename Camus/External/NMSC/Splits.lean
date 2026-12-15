@@ -159,35 +159,6 @@ theorem Net.geneTreeDist_support {N : Net X} (hN : N.leaves.Nodup) {s : Fin 4 �
   rw [hGl, hlin] at this
   exact ⟨hGg, this⟩
 
-private theorem sp_exists_two_of_three {G : Finset (Finset (Fin 4))} (hG : IsGoodForest G)
-    {D : Finset (Fin 4)} (hD : D ∈ G) (hD3 : #D = 3) : ∃ C ∈ G, #C = 2 := by
-  obtain ⟨E, hE, E', hE', hEE', hEU⟩ := hG.2 D hD (by omega)
-  have hc := card_union_of_disjoint hEE'
-  rw [hEU] at hc
-  have := (hG.1.1 E hE).card_pos
-  have := (hG.1.1 E' hE').card_pos
-  by_cases h : #E = 2
-  · exact ⟨E, hE, h⟩
-  · exact ⟨E', hE', by omega⟩
-
-/-- A good tree on the four lineages has a cluster of two lineages. -/
-private theorem sp_exists_two {G : Finset (Finset (Fin 4))} (hG : IsGoodForest G)
-    (huniv : (univ : Finset (Fin 4)) ∈ G) : ∃ C ∈ G, #C = 2 := by
-  obtain ⟨B, hB, C, hC, hBC, hU⟩ := hG.2 univ huniv (by simp)
-  have hc := card_union_of_disjoint hBC
-  rw [hU, card_univ, Fintype.card_fin] at hc
-  have := (hG.1.1 B hB).card_pos
-  have := (hG.1.1 C hC).card_pos
-  by_cases h2 : #B = 2
-  · exact ⟨B, hB, h2⟩
-  by_cases h3 : #B = 3
-  · exact sp_exists_two_of_three hG hB h3
-  · exact sp_exists_two_of_three hG hC (by omega)
-
-private theorem sp_laminar_two : ∀ A C : Finset (Fin 4), #A = 2 → #C = 2 →
-    (A ⊆ C ∨ C ⊆ A ∨ Disjoint A C) → A = C ∨ A = Cᶜ := by
-  decide
-
 /-- In a good tree on the four lineages with the cluster `C` of two lineages, the split of the
 unrooted tree is `C | Cᶜ`. -/
 private theorem sp_mem_unroot_iff {G : Finset (Finset (Fin 4))} (hG : IsGoodForest G)
@@ -200,8 +171,8 @@ private theorem sp_mem_unroot_iff {G : Finset (Finset (Fin 4))} (hG : IsGoodFore
   rw [Phylogenetics.mem_unroot]
   constructor
   · rintro (⟨h, -⟩ | ⟨h, -⟩)
-    · exact sp_laminar_two A C hA hC2 (hG.1.2 A h C hC)
-    · rcases sp_laminar_two Aᶜ C hcA hC2 (hG.1.2 _ h C hC) with h' | h'
+    · exact eq_or_eq_compl_of_card_eq_two A C hA hC2 (hG.1.2 A h C hC)
+    · rcases eq_or_eq_compl_of_card_eq_two Aᶜ C hcA hC2 (hG.1.2 _ h C hC) with h' | h'
       · exact Or.inr (by rw [← h', compl_compl])
       · exact Or.inl (compl_injective h')
   · rintro (rfl | rfl)
@@ -227,7 +198,7 @@ theorem Net.splitCF_sum {N : Net X} (hN : N.leaves.Nodup) {s : Fin 4 → X}
   by_cases hG : N.geneTreeDist s G = 0
   · simp [hG]
   obtain ⟨hGg, huniv⟩ := Net.geneTreeDist_support hN hsN hG
-  obtain ⟨C, hC, hC2⟩ := sp_exists_two hGg huniv
+  obtain ⟨C, hC, hC2⟩ := IsGoodForest.exists_card_two hGg huniv
   rw [if_congr (sp_mem_unroot_iff hGg hC hC2 (by decide)) rfl rfl,
     if_congr (sp_mem_unroot_iff hGg hC hC2 (by decide)) rfl rfl,
     if_congr (sp_mem_unroot_iff hGg hC hC2 (by decide)) rfl rfl]

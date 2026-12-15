@@ -8,27 +8,24 @@ recursively from the root (`Phylogenetics.Net`, with `Phylogenetics.Net.WellForm
 lengths, inheritance probabilities in `(0, 1)`, no cycle of two edges, distinct leaf labels),
 Kingman's coalescent on forests of gene lineages, the NMSC (`Phylogenetics.Net.forestDist`,
 `Phylogenetics.Net.geneTreeDist`), the quartet concordance factors (CFs, `Phylogenetics.Net.quartetCF`),
-sampling consistency, and the CFs of four components of a cycle, those of the induced metric quarnet
-(H. Baños, *Identifying species network features from gene tree quartets under the coalescent
-model*, Bull. Math. Biol. 81 (2019) 494–534: `Phylogenetics.nmsc_quartetCF`). This directory, in
+sampling consistency, the quartet CF as the expected score (`Phylogenetics.expectedScore`) of the
+forest at the root of a subnetwork below which three of the four lineages are sampled
+(`Phylogenetics.quartetCF_eq_sum_subnet`, from `Phylogenetics.exists_context_kernel`), and the CFs
+of four components of a cycle, those of the induced metric quarnet (H. Baños, *Identifying species
+network features from gene tree quartets under the coalescent model*, Bull. Math. Biol. 81 (2019)
+494–534: `Phylogenetics.nmsc_quartetCF`, and `Phylogenetics.quartetCF_eq_of_components` for four
+given taxa). This directory, in
 the namespace `External.NMSC`, holds the facts about the model that the paper's library needs and
 lean4-phylogenetics does not have. They import nothing of the paper's library.
 
 **The files.**
 
-- [`Context.lean`](Context.lean): the argument of `Phylogenetics.quartetCF_eq_sum_top`, stated for any subnetwork:
-  the rest of the network acts on the forest at the root of a subnetwork by a nice kernel
-  ([`External.NMSC.exists_context_kernel`](Context.lean#L430)), and the quartet CF is the expected score of that forest
-  when three of the four lineages are sampled below it ([`External.NMSC.quartetCF_eq_sum_subnet`](Context.lean#L460)).
-  [`Cycle.lean`](Cycle.lean): the steps of `Phylogenetics.nmsc_quartetCF` for four given taxa
-  ([`External.NMSC.quartetCF_eq_of_components`](Cycle.lean#L459)). Both files repeat the private steps of the
-  library's proofs that they need, which lean4-phylogenetics does not export.
 - [`Displayed.lean`](Displayed.lean): the displayed trees of a network (the paper's Definition 1), by their clusters,
-  and its displayed quartets ([`External.NMSC.Net.Displays`](Displayed.lean#L731)).
+  and its displayed quartets ([`External.NMSC.Net.Displays`](Displayed.lean#L732)).
 - [`ThreeCycle.lean`](ThreeCycle.lean): the quartet CFs of a 3-cycle above two taxa, `N₃₂`, and the anomaly of Ané,
   Fogg, Allman, Baños and Rhodes (2024): the only quartet that `N₃₂` displays on its four taxa can be
-  strictly the least probable ([`External.NMSC.net32_anomaly`](ThreeCycle.lean#L585)), or strictly the most probable,
-  depending on the edge lengths ([`External.NMSC.net32_long`](ThreeCycle.lean#L614)).
+  strictly the least probable ([`External.NMSC.net32_anomaly`](ThreeCycle.lean#L548)), or strictly the most probable,
+  depending on the edge lengths ([`External.NMSC.net32_long`](ThreeCycle.lean#L577)).
 - [`GeneLaw.lean`](GeneLaw.lean): independent gene trees with the law of the NMSC ([`External.NMSC.Net.genes`](GeneLaw.lean#L78)).
 - [`Swap.lean`](Swap.lean): the exchange of the two sides of a cycle, with `γ` and `1 − γ`
   ([`External.NMSC.Net.SideSwap`](Swap.lean#L66)), which changes neither the distribution of the gene trees
@@ -38,15 +35,15 @@ lean4-phylogenetics does not have. They import nothing of the paper's library.
   rootings of the same quarnet, whose CFs are those of `N₃₂` with lengths added;
   [`AnomalyGeneral.lean`](AnomalyGeneral.lean): the CFs of four taxa in the anomalous configuration of any network, those
   of `N₃₂` with the probability that the two lineages below the hybrid node reach it apart
-  ([`External.NMSC.Net.Cycle.apartProb`](AnomalyGeneral.lean#L424)) and lengths added along the sides
-  ([`External.NMSC.Net.Cycle.quartetCF_of_anomalous`](AnomalyGeneral.lean#L768)).
+  ([`External.NMSC.Net.Cycle.apartProb`](AnomalyGeneral.lean#L412)) and lengths added along the sides
+  ([`External.NMSC.Net.Cycle.quartetCF_of_anomalous`](AnomalyGeneral.lean#L756)).
 - [`Splits.lean`](Splits.lean), [`FourComponents.lean`](FourComponents.lean), [`Pairs.lean`](Pairs.lean), [`Pattern.lean`](Pattern.lean): the CF pattern that Quartet
   Filtering presumes holds for every set of four taxa except in the anomalous configuration
-  ([`External.NMSC.Net.regularOn_of_not_anomalous`](Pattern.lean#L873)), and its weaker part holds always
-  ([`External.NMSC.Net.weakPattern`](Pattern.lean#L882)).
+  ([`External.NMSC.Net.regularOn_of_not_anomalous`](Pattern.lean#L786)), and its weaker part holds always
+  ([`External.NMSC.Net.weakPattern`](Pattern.lean#L795)).
 
 The declarations on the networks of lean4-phylogenetics (`Phylogenetics.Net`, `Phylogenetics.Side`,
-`Phylogenetics.Net.Cycle`) are named in this namespace, [`External.NMSC.Net.Displays`](Displayed.lean#L731) for instance,
+`Phylogenetics.Net.Cycle`) are named in this namespace, [`External.NMSC.Net.Displays`](Displayed.lean#L732) for instance,
 so the code applies them by name (`Net.Displays N q`) rather than with dot notation. They are
 general facts about the NMSC, and their home is lean4-phylogenetics ([`Camus/External/README.md`](../README.md)).
 

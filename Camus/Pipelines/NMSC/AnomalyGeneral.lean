@@ -316,8 +316,8 @@ theorem anomalous_quartetProb {N : Phylogenetics.Net L} (hN : N.WellFormed)
     · rw [p2]
       exact (External.NMSC.Net.quartetCF_eq_splitCF_of N) s (i := 0) (j := 3) (k := 1) (l := 2) (by decide)
   -- the displayed quartet trees are the displayed splits
-  have hB : C.below ∈ N.subnets := External.NMSC.Net.mem_subnets_trans C.mem (by
-    simp [Phylogenetics.Net.subnets, External.NMSC.Net.self_mem_subnets])
+  have hB : C.below ∈ N.subnets := Phylogenetics.Net.mem_subnets_trans C.mem (by
+    simp [Phylogenetics.Net.subnets, Phylogenetics.Net.self_mem_subnets])
   have hd3 : ∀ u, DisplaysQuartet N (k.quartet u) ↔ (External.NMSC.Net.disp3 N) (s 0) (s 1) (s 2) (s 3) u := by
     obtain ⟨d0, d1, d2⟩ := displaysQuartet_iff N k hk
     intro u

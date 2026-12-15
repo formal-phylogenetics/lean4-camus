@@ -1,6 +1,7 @@
 module
 
-public import Camus.External.NMSC.Cycle
+public import Phylogenetics.NMSC.Level1.Cycle
+public import Phylogenetics.ForMathlib.Data.Fin.VecNotation
 
 /-!
 # The displayed trees of a network

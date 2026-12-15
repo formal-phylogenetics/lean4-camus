@@ -365,12 +365,8 @@ theorem map_label_compl (A : Finset L) : Aᶜ.map (label L) = L \ A.map (label L
 
 /-- The sides of the splits of the unrooted topology of a species tree are nonempty. -/
 theorem nonempty_of_mem_unroot (σ : SpeciesTree L) {A : Finset L} (h : A ∈ unroot σ.clusters) :
-    A.Nonempty := by
-  rcases mem_unroot.1 h with ⟨h1, -⟩ | ⟨-, h2⟩
-  · exact σ.nonempty_of_mem A h1
-  · rw [ne_empty_iff_nonempty.symm]
-    rintro rfl
-    exact h2 compl_empty
+    A.Nonempty :=
+  (counts_nonempty_of_mem_unroot σ.isHierarchy h).1
 
 /-- Through the topology `t` of the species tree `σ`: a split of the unrooted topology of `σ`
 separates `a, a'` from `b, b'` iff `t` induces the quartet tree `aa'|bb'`. -/

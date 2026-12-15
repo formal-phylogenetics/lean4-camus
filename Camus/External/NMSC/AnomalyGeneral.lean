@@ -181,20 +181,8 @@ theorem Net.forestDist_kT_of_lin_empty {M : Net X} {s : Fin 4 → X} (h : (Net.l
 /-- A network from which only the lineage `k` is sampled brings it, alone. -/
 theorem Net.forestDist_kT_of_lin_single {M : Net X} {s : Fin 4 → X} {k : Fin 4}
     (h : (Net.lin s M) = {k}) (b : ℝ) :
-    M.forestDist s ᵥ* kingmanTransition b = Pi.single {{k}} 1 := by
-  have hc : #(univ.filter fun l => s l ∈ M.taxa) ≤ 1 := by
-    change #((Net.lin s M)) ≤ 1
-    rw [h]
-    simp
-  rw [Net.forestDist_of_card_le_one M s hc]
-  have hsf : M.sampledForest s = {{k}} := by
-    change ((Net.lin s M)).image (fun l => ({l} : Finset (Fin 4))) = {{k}}
-    rw [h, image_singleton]
-  rw [hsf]
-  have hF : Phylogenetics.IsForest ({{k}} : Finset (Finset (Fin 4))) := by
-    simpa using (isGoodForest_singletons ({k} : Finset (Fin 4))).1
-  exact single_vecMul_kingmanTransition hF
-    ((card_le_card (Phylogenetics.roots_subset _)).trans (by simp)) b
+    M.forestDist s ᵥ* kingmanTransition b = Pi.single {{k}} 1 :=
+  Phylogenetics.Net.forestDist_vecMul_single M s h b
 
 /-- **A side without sampled taxa.** If no lineage is sampled from the networks hanging from the
 side `S`, a forest `E` that takes its hybrid edge travels along the whole side: Kingman's
@@ -226,7 +214,7 @@ theorem Side.forestDist_of_lin_single {s : Fin 4 → X} {k : Fin 4} :
         (Pi.single {{k}} 1) ᵥ* kingmanTransition ((Side.lenAbove (s k) S))
   | .hyb ℓ, _, h, _ => by
       rw [Side.lin_hyb] at h
-      exact absurd h.symm (singleton_ne_empty k)
+      exact absurd h.symm (singleton_nonempty k).ne_empty
   | .node ℓ b M S, hn, h, E => by
       rw [Side.lin_node] at h
       have hmem : ∀ l, l ∈ (Net.lin s M) ∨ l ∈ (Side.lin s S) ↔ l = k := fun l => by
@@ -284,7 +272,7 @@ theorem Side.forestDist_of_lin_pair {s : Fin 4 → X} {k m : Fin 4} (hkm : k ≠
             (Pi.single {{u}} 1) ᵥ* kingmanTransition ((Side.lenAbove (s u) S))
   | .hyb ℓ, _, _, h, _ => by
       rw [Side.lin_hyb] at h
-      exact absurd h.symm (insert_ne_empty k {m})
+      exact absurd h.symm (insert_nonempty k {m}).ne_empty
   | .node ℓ b M S, hm, hn, h, hp => by
       rw [Side.lin_node] at h
       have hmem : ∀ l, l ∈ (Net.lin s M) ∨ l ∈ (Side.lin s S) ↔ l = k ∨ l = m := fun l => by

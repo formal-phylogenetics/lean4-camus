@@ -10,7 +10,7 @@ Section 3.3 of CAMUS expects, for four taxa on which the network displays one qu
 pair `x, y` hangs below a cut edge and stays together until it meets a third lineage: below a child
 of a tree node (`External.NMSC.Net.tree_pair_bound`) or from a node of a side of a cycle
 (`External.NMSC.Net.cycle_pair_bound`). With the four lineages relabelled so that the pair is `0, 1`, the
-expected score `External.NMSC.expectedScore` of the forest at the tree node or at the top node of the cycle
+expected score `Phylogenetics.expectedScore` of the forest at the tree node or at the top node of the cycle
 is at least `1/3 + (2/3) (1 - e^{-b})`, `b` the length of the edge above the pair; so the quartet CF
 of `xy|zw` exceeds `1/3`.
 
@@ -146,9 +146,6 @@ theorem eq_single_empty (h : IsForestDist μ ∅) : μ = Pi.single ∅ 1 := by
 end IsForestDist
 
 /-! ### Expected scores -/
-
-/-- The expected score of a random forest of the four lineages. -/
-def expectedScore (μ : Finset (Finset (Fin 4)) → ℝ) : ℝ := ∑ G, μ G * quartetScore G
 
 /-- After a nice kernel, the expected score of a random good forest of at least three lineages,
 none added by the kernel, is its expected score. -/

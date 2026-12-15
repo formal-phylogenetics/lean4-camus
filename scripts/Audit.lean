@@ -47,8 +47,6 @@ import all Camus.External.AllmanDegnanRhodes2011.FourTaxa
 import all Camus.External.NMSC.AnomalyGeneral
 import all Camus.External.NMSC.AnomalyRegion
 import all Camus.External.NMSC.AnomalyShapes
-import all Camus.External.NMSC.Context
-import all Camus.External.NMSC.Cycle
 import all Camus.External.NMSC.Displayed
 import all Camus.External.NMSC.FourComponents
 import all Camus.External.NMSC.GeneLaw
@@ -218,12 +216,23 @@ import all Phylogenetics.Computation.FiveTaxa
 import all Phylogenetics.Computation.FourTaxa
 import all Phylogenetics.Computation.ThreeTaxa
 import all Phylogenetics.Computation.Toolkit
+import all Phylogenetics.ForMathlib.Algebra.BigOperators.List
 import all Phylogenetics.ForMathlib.Analysis.AnalyticZeroSet
 import all Phylogenetics.ForMathlib.Analysis.MatrixExponential
+import all Phylogenetics.ForMathlib.Analysis.SpecialFunctions.GibbsInequality
+import all Phylogenetics.ForMathlib.Combinatorics.SimpleGraph.DeleteEdges
+import all Phylogenetics.ForMathlib.Data.Fin.Basic
+import all Phylogenetics.ForMathlib.Data.Fin.VecNotation
+import all Phylogenetics.ForMathlib.Data.Finset.Basic
+import all Phylogenetics.ForMathlib.Data.Finset.Card
+import all Phylogenetics.ForMathlib.Data.Matrix.Mul
+import all Phylogenetics.ForMathlib.Data.Set.Card
+import all Phylogenetics.ForMathlib.Logic.Relation
 import all Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise
 import all Phylogenetics.ForMathlib.MeasureTheory.HaarPreimage
 import all Phylogenetics.ForMathlib.MeasureTheory.WithTop
 import all Phylogenetics.ForMathlib.Probability.Distributions.Exponential
+import all Phylogenetics.ForMathlib.Probability.Distributions.Gaussian
 import all Phylogenetics.ForMathlib.Probability.Independence.Pi
 import all Phylogenetics.ForMathlib.Probability.UniformOn
 import all Phylogenetics.Graph.Basic
@@ -254,6 +263,10 @@ import all Phylogenetics.MSC.Times.Basic
 import all Phylogenetics.MSC.Times.Defs
 import all Phylogenetics.MSC.Times.Marginal
 import all Phylogenetics.MSC.Times.Topology
+import all Phylogenetics.Models.Distribution
+import all Phylogenetics.Models.Pruning
+import all Phylogenetics.Models.SiteLaw
+import all Phylogenetics.Models.Substitution
 import all Phylogenetics.NMSC.Analytic
 import all Phylogenetics.NMSC.Basic
 import all Phylogenetics.NMSC.ChoiceMetric
@@ -324,9 +337,6 @@ import all Phylogenetics.Network.PendantCuts
 import all Phylogenetics.Network.Quartets
 import all Phylogenetics.Network.Semidirected
 import all Phylogenetics.Network.TreeOfBlobs
-import all Phylogenetics.Tree.Amalgamation.Cases
-import all Phylogenetics.Tree.Amalgamation.Conquer
-import all Phylogenetics.Tree.Amalgamation.Graph
 import all Phylogenetics.Tree.AstralDP
 import all Phylogenetics.Tree.Defs
 import all Phylogenetics.Tree.Detach
@@ -334,14 +344,19 @@ import all Phylogenetics.Tree.FourPoint
 import all Phylogenetics.Tree.GeneTree.AnchorNode
 import all Phylogenetics.Tree.GeneTree.Annotate
 import all Phylogenetics.Tree.GeneTree.Basic
+import all Phylogenetics.Tree.GeneTree.Quartets
 import all Phylogenetics.Tree.GeneTree.Timed
 import all Phylogenetics.Tree.GeneTree.TimedInduce
 import all Phylogenetics.Tree.GeneTree.TimedPaths
+import all Phylogenetics.Tree.GeneTree.Vertices
 import all Phylogenetics.Tree.Metric
+import all Phylogenetics.Tree.NNI
 import all Phylogenetics.Tree.NeighborJoining
+import all Phylogenetics.Tree.RobinsonFoulds
 import all Phylogenetics.Tree.Splice
 import all Phylogenetics.Tree.Splits
 import all Phylogenetics.Tree.SplitsEquivalence
+import all Phylogenetics.Tree.Star
 import all Phylogenetics.Tree.XTree
 import all PhyloNetwork.External.HuberEtAl2025.Theorem51
 import all PhyloNetwork.External.MitchellAllmanRhodes2019.CutModel
@@ -350,6 +365,7 @@ import all PhyloNetwork.External.MitchellAllmanRhodes2019.T3Density
 import all PhyloNetwork.External.MitchellAllmanRhodes2019.T3Limit
 import all PhyloNetwork.External.MitchellAllmanRhodes2019.T3Test
 import all PhyloNetwork.External.Rhodes2020.Theorem2
+import all PhyloNetwork.External.SolisLemus2016.Network
 import all PhyloNetwork.ForMathlib.Analysis.SpecialFunctions.EntropyExcess
 import all PhyloNetwork.ForMathlib.Analysis.SpecialFunctions.Erf
 import all PhyloNetwork.ForMathlib.Probability.GaussianPlane
@@ -361,6 +377,7 @@ import all PhyloNetwork.Level1Blobs
 import all PhyloNetwork.Level1Blocks
 import all PhyloNetwork.Level1CF
 import all PhyloNetwork.NMSCChain
+import all PhyloNetwork.NMSCChain.AtRoot
 import all PhyloNetwork.Testing.Combining
 import all PhyloNetwork.Testing.Defs
 import all PhyloNetwork.Testing.IID
@@ -460,7 +477,7 @@ open Lean Elab Command
 namespace Audit
 
 /-- The results from prior work, with a short label: the theorems proved in `Camus/External/`, and
-the result of lean4-phylogenetics that the paper takes from Baños (2019). The traversal stops at
+the results of lean4-phylogenetics that the paper takes from Baños (2019). The traversal stops at
 them. -/
 meta def externalResults : List (String × Name) :=
   [("Observation 2 (Warnow, Tabatabaee, Evans 2025)", ``External.WarnowTabatabaeeEvans.observation2),
@@ -473,7 +490,7 @@ meta def externalResults : List (String × Name) :=
    ("Quartet CFs of the components of a cycle under the NMSC (Banos 2019)",
     ``Phylogenetics.nmsc_quartetCF),
    ("Quartet CFs of four taxa in four components of a cycle under the NMSC (Banos 2019)",
-    ``External.NMSC.quartetCF_eq_of_components),
+    ``Phylogenetics.quartetCF_eq_of_components),
    ("The anomalous 3-cycle under the NMSC (Ane, Fogg, Allman, Banos, Rhodes 2024)",
     ``External.NMSC.net32_anomaly)]
 

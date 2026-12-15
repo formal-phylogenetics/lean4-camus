@@ -1,6 +1,7 @@
 module
 
 public import Camus.External.NMSC.Pairs
+public import Phylogenetics.ForMathlib.Data.Matrix.Mul
 
 /-!
 # The CF pattern of four taxa under the NMSC
@@ -68,25 +69,14 @@ variable {X : Type u} [DecidableEq X]
 
 /-! ### Positivity of the quartet CFs -/
 
-/-- The forest of the singletons of a set of lineages. -/
-private abbrev pt_sing (T : Finset (Fin 4)) : Finset (Finset (Fin 4)) := T.image fun l => {l}
-
 private theorem pt_kT_diag_pos (T : Finset (Fin 4)) (t : ℝ) :
-    0 < kingmanTransition t (pt_sing T) (pt_sing T) := by
+    0 < kingmanTransition t (singletonsOf T) (singletonsOf T) := by
   rw [Phylogenetics.kingmanTransition_apply_self (isGoodForest_singletons T).1]
   exact Real.exp_pos _
 
 private theorem pt_kT_nonneg {t : ℝ} (ht : 0 ≤ t) (F G : Finset (Finset (Fin 4))) :
     0 ≤ kingmanTransition t F G := by
   exact Phylogenetics.kingmanTransition_nonneg ht F G
-
-/-- A term of a sum of nonnegative terms bounds it below. -/
-private theorem pt_vecMul_ge {μ : Finset (Finset (Fin 4)) → ℝ}
-    {M : Matrix (Finset (Finset (Fin 4))) (Finset (Finset (Fin 4))) ℝ} (hμ : ∀ F, 0 ≤ μ F)
-    (hM : ∀ F G, 0 ≤ M F G) (F G : Finset (Finset (Fin 4))) : μ F * M F G ≤ (μ ᵥ* M) G := by
-  simp only [vecMul, dotProduct]
-  exact single_le_sum (f := fun F => μ F * M F G) (fun F _ => mul_nonneg (hμ F) (hM F G))
-    (mem_univ F)
 
 private theorem pt_vecMul_ge_nonneg {μ : Finset (Finset (Fin 4)) → ℝ}
     {M : Matrix (Finset (Finset (Fin 4))) (Finset (Finset (Fin 4))) ℝ} (hμ : ∀ F, 0 ≤ μ F)
@@ -101,39 +91,12 @@ private theorem pt_forestUnion_nonneg {μ ν : Finset (Finset (Fin 4)) → ℝ} 
     · exact mul_nonneg (hμ F) (hν F')
     · exact le_rfl
 
-private theorem pt_forestUnion_ge {μ ν : Finset (Finset (Fin 4)) → ℝ} (hμ : ∀ F, 0 ≤ μ F)
-    (hν : ∀ F, 0 ≤ ν F) (F F' : Finset (Finset (Fin 4))) :
-    μ F * ν F' ≤ forestUnion μ ν (F ∪ F') := by
-  unfold forestUnion
-  have h1 := single_le_sum (f := fun F'' => if F ∪ F'' = F ∪ F' then μ F * ν F'' else 0)
-    (fun F'' _ => by split_ifs <;> [exact mul_nonneg (hμ F) (hν F''); exact le_rfl])
-    (mem_univ F')
-  simp only [ite_true] at h1
-  refine h1.trans (single_le_sum (f := fun F₀ => ∑ F'', if F₀ ∪ F'' = F ∪ F' then
-    μ F₀ * ν F'' else 0) (fun F₀ _ => sum_nonneg fun F'' _ => by
-      split_ifs <;> [exact mul_nonneg (hμ F₀) (hν F''); exact le_rfl]) (mem_univ F))
-
-private theorem pt_roots_sing (T : Finset (Fin 4)) : roots (pt_sing T) = pt_sing T := by
-  refine subset_antisymm (Phylogenetics.roots_subset _) fun A hA =>
-    Phylogenetics.mem_roots.2 ⟨hA, fun B hB hAB => ?_⟩
-  obtain ⟨l, -, rfl⟩ := mem_image.1 hA
-  obtain ⟨m, -, rfl⟩ := mem_image.1 hB
-  rw [singleton_subset_singleton.1 hAB]
-
-private theorem pt_sing_union (A B : Finset (Fin 4)) : pt_sing (A ∪ B) = pt_sing A ∪ pt_sing B :=
+private theorem pt_sing_union (A B : Finset (Fin 4)) :
+    singletonsOf (A ∪ B) = singletonsOf A ∪ singletonsOf B :=
   image_union _ _
 
-private theorem pt_forestBelow_self (F : Finset (Finset (Fin 4))) : forestBelow F F = F := by
-  ext B
-  simp only [mem_forestBelow]
-  exact ⟨fun h => h.1, fun h => ⟨h, B, h, subset_rfl⟩⟩
-
-private theorem pt_forestBelow_empty (F : Finset (Finset (Fin 4))) : forestBelow F ∅ = ∅ := by
-  ext B
-  simp [mem_forestBelow]
-
 private theorem pt_lin_leaf (s : Fin 4 → X) (x : X) :
-    pt_sing ((Net.lin s (Net.leaf x))) = sampledAt s x := by
+    singletonsOf ((Net.lin s (Net.leaf x))) = sampledAt s x := by
   unfold Net.lin sampledAt
   congr 1
   ext l
@@ -161,7 +124,7 @@ private theorem pt_lin_node (s : Fin 4 → X) (ℓ b : ℝ) (M : Net X) (S : Sid
 mutual
 /-- With positive probability, no two lineages coalesce below the root of a metric network. -/
 private theorem pt_net_pos : ∀ {N : Net X}, N.IsMetric → N.leaves.Nodup →
-    ∀ s : Fin 4 → X, 0 < N.forestDist s (pt_sing ((Net.lin s N)))
+    ∀ s : Fin 4 → X, 0 < N.forestDist s (singletonsOf ((Net.lin s N)))
   | .leaf x, _, _, s => by
       simp only [Net.forestDist, pt_lin_leaf, ite_true]
       norm_num
@@ -169,16 +132,16 @@ private theorem pt_net_pos : ∀ {N : Net X}, N.IsMetric → N.leaves.Nodup →
       have hNn' : (N₁.leaves ++ N₂.leaves).Nodup := hNn
       have h1 := pt_net_pos hN.2.2.1 (List.nodup_append.1 hNn').1 s
       have h2 := pt_net_pos hN.2.2.2 (List.nodup_append.1 hNn').2.1 s
-      have hk1 := pt_vecMul_ge (Net.forestDist_nonneg s _ hN.2.2.1) (pt_kT_nonneg hN.1.le)
-        (pt_sing ((Net.lin s N₁))) (pt_sing ((Net.lin s N₁)))
-      have hk2 := pt_vecMul_ge (Net.forestDist_nonneg s _ hN.2.2.2) (pt_kT_nonneg hN.2.1.le)
-        (pt_sing ((Net.lin s N₂))) (pt_sing ((Net.lin s N₂)))
+      have hk1 := Matrix.le_vecMul (Net.forestDist_nonneg s _ hN.2.2.1) (pt_kT_nonneg hN.1.le)
+        (singletonsOf ((Net.lin s N₁))) (singletonsOf ((Net.lin s N₁)))
+      have hk2 := Matrix.le_vecMul (Net.forestDist_nonneg s _ hN.2.2.2) (pt_kT_nonneg hN.2.1.le)
+        (singletonsOf ((Net.lin s N₂))) (singletonsOf ((Net.lin s N₂)))
       have d1 := pt_kT_diag_pos ((Net.lin s N₁)) ℓ₁
       have d2 := pt_kT_diag_pos ((Net.lin s N₂)) ℓ₂
-      have hu := pt_forestUnion_ge
+      have hu := le_forestUnion
         (fun F => pt_vecMul_ge_nonneg (Net.forestDist_nonneg s _ hN.2.2.1) (pt_kT_nonneg hN.1.le) F)
         (fun F => pt_vecMul_ge_nonneg (Net.forestDist_nonneg s _ hN.2.2.2) (pt_kT_nonneg hN.2.1.le)
-          F) (pt_sing ((Net.lin s N₁))) (pt_sing ((Net.lin s N₂)))
+          F) (singletonsOf ((Net.lin s N₁))) (singletonsOf ((Net.lin s N₂)))
       rw [pt_lin_tree, pt_sing_union]
       show 0 < forestUnion _ _ _
       exact lt_of_lt_of_le (mul_pos (lt_of_lt_of_le (mul_pos h1 d1) hk1)
@@ -198,15 +161,15 @@ private theorem pt_net_pos : ∀ {N : Net X}, N.IsMetric → N.leaves.Nodup →
       have dH1 : Disjoint ((Net.lin s H)) ((Side.lin s S₁)) := disjoint_filter.2 fun l _ h1 h2 =>
         disjoint_left.1 dT (by simp only [Side.taxa, List.mem_toFinset] at h2 ⊢; simp [h2]) h1
       have h0 := pt_net_pos hH hHn s
-      have hμ := pt_vecMul_ge (Net.forestDist_nonneg s _ hH) (pt_kT_nonneg hℓ.le)
-        (pt_sing ((Net.lin s H))) (pt_sing ((Net.lin s H)))
+      have hμ := Matrix.le_vecMul (Net.forestDist_nonneg s _ hH) (pt_kT_nonneg hℓ.le)
+        (singletonsOf ((Net.lin s H))) (singletonsOf ((Net.lin s H)))
       have dμ := pt_kT_diag_pos ((Net.lin s H)) ℓ
       have hside₁ := pt_side_pos hS₁ hS₁n s ((Net.lin s H)) dH1
       have hside₂ := pt_side_pos hS₂ hS₂n s ∅ (disjoint_empty_left _)
-      have hU := pt_forestUnion_ge (Side.forestDist_nonneg s _ hS₁ (pt_sing ((Net.lin s H))))
-        (Side.forestDist_nonneg s _ hS₂ ∅) (pt_sing ((Net.lin s H) ∪ (Side.lin s S₁))) (pt_sing (∅ ∪ (Side.lin s S₂)))
-      have hw : 0 < γ ^ #(roots (pt_sing ((Net.lin s H)))) *
-          (1 - γ) ^ #(roots (pt_sing ((Net.lin s H))) \ roots (pt_sing ((Net.lin s H)))) := by
+      have hU := le_forestUnion (Side.forestDist_nonneg s _ hS₁ (singletonsOf ((Net.lin s H))))
+        (Side.forestDist_nonneg s _ hS₂ ∅) (singletonsOf ((Net.lin s H) ∪ (Side.lin s S₁))) (singletonsOf (∅ ∪ (Side.lin s S₂)))
+      have hw : 0 < γ ^ #(roots (singletonsOf ((Net.lin s H)))) *
+          (1 - γ) ^ #(roots (singletonsOf ((Net.lin s H))) \ roots (singletonsOf ((Net.lin s H)))) := by
         rw [sdiff_self, bot_eq_empty, card_empty, pow_zero, mul_one]
         exact pow_pos hγ0 _
       rw [pt_lin_cycle, pt_sing_union]
@@ -215,31 +178,31 @@ private theorem pt_net_pos : ∀ {N : Net X}, N.IsMetric → N.leaves.Nodup →
           kingmanTransition ℓ) F * ∑ A ∈ (roots F).powerset, γ ^ #A * (1 - γ) ^ #(roots F \ A) *
           forestUnion (S₁.forestDist s (forestBelow F A))
             (S₂.forestDist s (forestBelow F (roots F \ A)))
-            (pt_sing ((Net.lin s H) ∪ (Side.lin s S₁)) ∪ pt_sing (∅ ∪ (Side.lin s S₂))))
+            (singletonsOf ((Net.lin s H) ∪ (Side.lin s S₁)) ∪ singletonsOf (∅ ∪ (Side.lin s S₂))))
         (fun F _ => mul_nonneg (pt_vecMul_ge_nonneg (Net.forestDist_nonneg s _ hH)
           (pt_kT_nonneg hℓ.le) F) (sum_nonneg fun A _ => mul_nonneg (mul_nonneg
             (pow_nonneg hγ0.le _) (pow_nonneg (by linarith) _)) (pt_forestUnion_nonneg
               (Side.forestDist_nonneg s _ hS₁ _) (Side.forestDist_nonneg s _ hS₂ _) _)))
-        (mem_univ (pt_sing ((Net.lin s H)))))
+        (mem_univ (singletonsOf ((Net.lin s H)))))
       refine mul_pos (lt_of_lt_of_le (mul_pos h0 dμ) hμ) (lt_of_lt_of_le ?_ (single_le_sum
-        (f := fun A => γ ^ #A * (1 - γ) ^ #(roots (pt_sing ((Net.lin s H))) \ A) *
-          forestUnion (S₁.forestDist s (forestBelow (pt_sing ((Net.lin s H))) A))
-            (S₂.forestDist s (forestBelow (pt_sing ((Net.lin s H))) (roots (pt_sing ((Net.lin s H))) \ A)))
-            (pt_sing ((Net.lin s H) ∪ (Side.lin s S₁)) ∪ pt_sing (∅ ∪ (Side.lin s S₂))))
+        (f := fun A => γ ^ #A * (1 - γ) ^ #(roots (singletonsOf ((Net.lin s H))) \ A) *
+          forestUnion (S₁.forestDist s (forestBelow (singletonsOf ((Net.lin s H))) A))
+            (S₂.forestDist s (forestBelow (singletonsOf ((Net.lin s H))) (roots (singletonsOf ((Net.lin s H))) \ A)))
+            (singletonsOf ((Net.lin s H) ∪ (Side.lin s S₁)) ∪ singletonsOf (∅ ∪ (Side.lin s S₂))))
         (fun A _ => mul_nonneg (mul_nonneg (pow_nonneg hγ0.le _) (pow_nonneg (by linarith) _))
           (pt_forestUnion_nonneg (Side.forestDist_nonneg s _ hS₁ _)
             (Side.forestDist_nonneg s _ hS₂ _) _))
-        (mem_powerset.2 (subset_refl (roots (pt_sing ((Net.lin s H))))))))
-      rw [sdiff_self, bot_eq_empty, pt_forestBelow_empty, pt_roots_sing, pt_forestBelow_self]
-      rw [pt_roots_sing] at hw
+        (mem_powerset.2 (subset_refl (roots (singletonsOf ((Net.lin s H))))))))
+      rw [sdiff_self, bot_eq_empty, forestBelow_empty, roots_singletonsOf, forestBelow_self]
+      rw [roots_singletonsOf] at hw
       rw [sdiff_self, bot_eq_empty] at hw
       refine mul_pos hw (lt_of_lt_of_le (mul_pos hside₁ ?_) hU)
-      simpa [pt_sing] using hside₂
+      simpa [singletonsOf] using hside₂
 
 /-- With positive probability, no two lineages coalesce along a metric side. -/
 private theorem pt_side_pos : ∀ {S : Side X}, S.IsMetric → S.leaves.Nodup →
     ∀ (s : Fin 4 → X) (T : Finset (Fin 4)), Disjoint T ((Side.lin s S)) →
-      0 < S.forestDist s (pt_sing T) (pt_sing (T ∪ (Side.lin s S)))
+      0 < S.forestDist s (singletonsOf T) (singletonsOf (T ∪ (Side.lin s S)))
   | .hyb ℓ, _, _, s, T, _ => by
       have : (Side.lin s (Side.hyb ℓ : Side X)) = ∅ := by
         ext l
@@ -256,28 +219,24 @@ private theorem pt_side_pos : ∀ {S : Side X}, S.IsMetric → S.leaves.Nodup �
         exact Or.inr hl
       have h1 := pt_side_pos hS' hS'n s T hT'
       have h2 := pt_net_pos hM hMn s
-      have hk2 := pt_vecMul_ge (Net.forestDist_nonneg s _ hM) (pt_kT_nonneg hb.le)
-        (pt_sing ((Net.lin s M))) (pt_sing ((Net.lin s M)))
+      have hk2 := Matrix.le_vecMul (Net.forestDist_nonneg s _ hM) (pt_kT_nonneg hb.le)
+        (singletonsOf ((Net.lin s M))) (singletonsOf ((Net.lin s M)))
       have d2 := pt_kT_diag_pos ((Net.lin s M)) b
-      have hu := pt_forestUnion_ge (Side.forestDist_nonneg s _ hS' (pt_sing T))
+      have hu := le_forestUnion (Side.forestDist_nonneg s _ hS' (singletonsOf T))
         (fun F => pt_vecMul_ge_nonneg (Net.forestDist_nonneg s _ hM) (pt_kT_nonneg hb.le) F)
-        (pt_sing (T ∪ (Side.lin s S))) (pt_sing ((Net.lin s M)))
-      have hk := pt_vecMul_ge (pt_forestUnion_nonneg (Side.forestDist_nonneg s _ hS' (pt_sing T))
+        (singletonsOf (T ∪ (Side.lin s S))) (singletonsOf ((Net.lin s M)))
+      have hk := Matrix.le_vecMul (pt_forestUnion_nonneg (Side.forestDist_nonneg s _ hS' (singletonsOf T))
         (fun F => pt_vecMul_ge_nonneg (Net.forestDist_nonneg s _ hM) (pt_kT_nonneg hb.le) F))
-        (pt_kT_nonneg hℓ.le) (pt_sing (T ∪ (Side.lin s S)) ∪ pt_sing ((Net.lin s M)))
-        (pt_sing (T ∪ (Side.lin s S)) ∪ pt_sing ((Net.lin s M)))
+        (pt_kT_nonneg hℓ.le) (singletonsOf (T ∪ (Side.lin s S)) ∪ singletonsOf ((Net.lin s M)))
+        (singletonsOf (T ∪ (Side.lin s S)) ∪ singletonsOf ((Net.lin s M)))
       have dk := pt_kT_diag_pos ((T ∪ (Side.lin s S)) ∪ (Net.lin s M)) ℓ
       rw [pt_sing_union] at dk
       rw [pt_lin_node, pt_sing_union]
-      show 0 < (forestUnion (S.forestDist s (pt_sing T))
+      show 0 < (forestUnion (S.forestDist s (singletonsOf T))
         (M.forestDist s ᵥ* kingmanTransition b) ᵥ* kingmanTransition ℓ) _
       exact lt_of_lt_of_le (mul_pos (lt_of_lt_of_le (mul_pos h1
         (lt_of_lt_of_le (mul_pos h2 d2) hk2)) hu) dk) hk
 end
-
-omit [DecidableEq X] in
-theorem Net.self_mem_subnets (N : Net X) : N ∈ N.subnets := by
-  cases N <;> simp [Net.subnets]
 
 private theorem pt_quartetScore_nonneg (F : Finset (Finset (Fin 4))) : 0 ≤ quartetScore F := by
   unfold quartetScore
@@ -299,16 +258,16 @@ theorem Net.quartetCF_pos {N : Net X} (hN : N.WellFormed) {a b c e : X} (ha : a 
     quartetCF_eq_sum_subnet N hN.2 (Net.self_mem_subnets N) s hsN h3]
   have hpos := pt_net_pos hN.1 hN.2 s
   rw [hlin] at hpos
-  have hq : quartetScore (pt_sing univ) = 1 / 3 := by
-    have h1 : ¬(({0, 1} : Finset (Fin 4)) ∈ pt_sing univ ∨
-        ({2, 3} : Finset (Fin 4)) ∈ pt_sing univ) := by
+  have hq : quartetScore (singletonsOf (univ : Finset (Fin 4))) = 1 / 3 := by
+    have h1 : ¬(({0, 1} : Finset (Fin 4)) ∈ singletonsOf (univ : Finset (Fin 4)) ∨
+        ({2, 3} : Finset (Fin 4)) ∈ singletonsOf (univ : Finset (Fin 4))) := by
       decide
-    have h2 : ¬∃ C ∈ pt_sing univ, #C = 2 := by decide
+    have h2 : ¬∃ C ∈ singletonsOf (univ : Finset (Fin 4)), #C = 2 := by decide
     unfold quartetScore
     rw [ite_eq_right h1, ite_eq_right h2]
   refine lt_of_lt_of_le (by rw [hq]; positivity) (single_le_sum (f := fun F =>
     N.forestDist s F * quartetScore F) (fun F _ => mul_nonneg (Net.forestDist_nonneg s _ hN.1 F)
-      (pt_quartetScore_nonneg F)) (mem_univ (pt_sing univ)))
+      (pt_quartetScore_nonneg F)) (mem_univ (singletonsOf (univ : Finset (Fin 4)))))
 
 /-! ### Displayed splits -/
 
@@ -516,52 +475,6 @@ def Net.children : Net X → List (Net X)
   | .cycle _ S₁ S₂ _ H => H :: (S₁.nodes.map (·.2.2) ++ S₂.nodes.map (·.2.2))
 
 omit [DecidableEq X] in
-private theorem pt_pendant_mem_subnets : ∀ {S : Side X} {n : ℝ × ℝ × Net X}, n ∈ S.nodes →
-    n.2.2 ∈ S.subnets
-  | .hyb _, n, hn => by simp [Side.nodes] at hn
-  | .node ℓ b M S, n, hn => by
-      simp only [Side.nodes, List.mem_cons] at hn
-      simp only [Side.subnets, List.mem_append]
-      rcases hn with rfl | hn
-      · exact Or.inl (Net.self_mem_subnets M)
-      · exact Or.inr (pt_pendant_mem_subnets hn)
-
-omit [DecidableEq X] in
-mutual
-/-- A subnetwork of a subnetwork is a subnetwork. -/
-theorem Net.mem_subnets_trans : ∀ {N C D : Net X}, C ∈ N.subnets → D ∈ C.subnets →
-    D ∈ N.subnets
-  | .leaf _, C, D, hC, hD => by
-      simp only [Net.subnets, List.mem_singleton] at hC
-      subst hC
-      exact hD
-  | .tree ℓ₁ N₁ ℓ₂ N₂, C, D, hC, hD => by
-      simp only [Net.subnets, List.mem_cons, List.mem_append] at hC ⊢
-      rcases hC with rfl | hC | hC
-      · simpa [Net.subnets] using hD
-      · exact Or.inr (Or.inl (Net.mem_subnets_trans hC hD))
-      · exact Or.inr (Or.inr (Net.mem_subnets_trans hC hD))
-  | .cycle γ S₁ S₂ ℓ H, C, D, hC, hD => by
-      simp only [Net.subnets, List.mem_cons, List.mem_append] at hC ⊢
-      rcases hC with rfl | (hC | hC) | hC
-      · simp only [Net.subnets, List.mem_cons, List.mem_append] at hD
-        exact hD
-      · exact Or.inr (Or.inl (Or.inl (Side.mem_subnets_trans hC hD)))
-      · exact Or.inr (Or.inl (Or.inr (Side.mem_subnets_trans hC hD)))
-      · exact Or.inr (Or.inr (Net.mem_subnets_trans hC hD))
-
-/-- The same for the networks hanging from a side. -/
-theorem Side.mem_subnets_trans : ∀ {S : Side X} {C D : Net X}, C ∈ S.subnets → D ∈ C.subnets →
-    D ∈ S.subnets
-  | .hyb _, C, D, hC, _ => by simp [Side.subnets] at hC
-  | .node ℓ b M S, C, D, hC, hD => by
-      simp only [Side.subnets, List.mem_append] at hC ⊢
-      rcases hC with hC | hC
-      · exact Or.inl (Net.mem_subnets_trans hC hD)
-      · exact Or.inr (Side.mem_subnets_trans hC hD)
-end
-
-omit [DecidableEq X] in
 theorem Net.mem_subnets_of_mem_children {N D : Net X} (hD : D ∈ (Net.children N)) :
     D ∈ N.subnets := by
   cases N with
@@ -577,8 +490,8 @@ theorem Net.mem_subnets_of_mem_children {N D : Net X} (hD : D ∈ (Net.children 
       simp only [Net.subnets, List.mem_cons, List.mem_append]
       rcases hD with rfl | ⟨n, hn, rfl⟩ | ⟨n, hn, rfl⟩
       · exact Or.inr (Or.inr (Net.self_mem_subnets D))
-      · exact Or.inr (Or.inl (Or.inl (pt_pendant_mem_subnets hn)))
-      · exact Or.inr (Or.inl (Or.inr (pt_pendant_mem_subnets hn)))
+      · exact Or.inr (Or.inl (Or.inl (Side.mem_subnets_of_mem_nodes hn)))
+      · exact Or.inr (Or.inl (Or.inr (Side.mem_subnets_of_mem_nodes hn)))
 
 omit [DecidableEq X] in
 private theorem pt_leaves_ne_nil : ∀ N : Net X, N.leaves ≠ []
@@ -589,7 +502,7 @@ private theorem pt_leaves_ne_nil : ∀ N : Net X, N.leaves ≠ []
 omit [DecidableEq X] in
 private theorem pt_pendant_length {S : Side X} {n : ℝ × ℝ × Net X} (hn : n ∈ S.nodes) :
     n.2.2.leaves.length ≤ S.leaves.length :=
-  (Side.leaves_sublist_of_mem_subnets (pt_pendant_mem_subnets hn)).length_le
+  (Side.leaves_sublist_of_mem_subnets (Side.mem_subnets_of_mem_nodes hn)).length_le
 
 omit [DecidableEq X] in
 /-- The children of a metric network have fewer leaves. -/
